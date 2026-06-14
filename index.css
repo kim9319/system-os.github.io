@@ -1,0 +1,144 @@
+import { ProfileCard } from "./ProfileCard";
+import { CareerPathNavigator, type CareerPath } from "./CareerPathNavigator";
+import { SkillGapAnalysis } from "./SkillGapAnalysis";
+import { JobMatching } from "./JobMatching";
+import { Bell, Search } from "lucide-react";
+
+interface Props {
+  selectedPath: CareerPath | null;
+  onSelectPath: (path: CareerPath) => void;
+  onNavigate: (view: string) => void;
+}
+
+export function DashboardView({ selectedPath, onSelectPath, onNavigate }: Props) {
+  return (
+    <div style={{ height: "100%", overflowY: "auto", scrollbarWidth: "none" }}>
+      <div style={{ maxWidth: "900px", margin: "0 auto", padding: "32px 32px 64px" }}>
+        {/* Header */}
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "28px" }}>
+          <div>
+            <h1 style={{
+              fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "28px",
+              color: "#e2e8f0", letterSpacing: "-0.03em", margin: 0, lineHeight: 1.2,
+            }}>
+              Welcome Back, Alex 👋
+            </h1>
+            <p style={{ fontFamily: "Inter, sans-serif", fontSize: "14.5px", color: "#64748b", marginTop: "6px", margin: "6px 0 0" }}>
+              Your career journey overview · Kuala Lumpur, Malaysia
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+            <button style={{
+              width: "38px", height: "38px", borderRadius: "12px",
+              background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.09)",
+              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              color: "#64748b",
+            }}>
+              <Search size={15} />
+            </button>
+            <button style={{
+              width: "38px", height: "38px", borderRadius: "12px", position: "relative",
+              background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.09)",
+              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              color: "#64748b",
+            }}>
+              <Bell size={15} />
+              <div style={{
+                position: "absolute", top: "8px", right: "8px",
+                width: "7px", height: "7px", borderRadius: "50%",
+                background: "#3b82f6", border: "2px solid #060d1f",
+              }} />
+            </button>
+          </div>
+        </div>
+
+        {/* Quick stats */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px", marginBottom: "24px" }}>
+          {[
+            { label: "Career Score", value: "4.2 / 5", delta: "+0.3 this month", color: "#3b82f6" },
+            { label: "Jobs Matched", value: "7 roles", delta: "2 new this week", color: "#10b981" },
+            { label: "Skills Gap", value: "4 skills", delta: "to next role", color: "#f59e0b" },
+          ].map(({ label, value, delta, color }) => (
+            <div key={label} style={{
+              padding: "16px 20px", borderRadius: "16px",
+              background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
+              backdropFilter: "blur(20px)",
+            }}>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", fontWeight: 600, color: "#475569", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "6px" }}>{label}</div>
+              <div style={{ fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "22px", color: "#e2e8f0", letterSpacing: "-0.03em" }}>{value}</div>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", color, marginTop: "2px" }}>{delta}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Profile */}
+        <div style={{ marginBottom: "28px" }}>
+          <ProfileCard />
+        </div>
+
+        {/* Career paths */}
+        <div style={{ marginBottom: "28px" }}>
+          <CareerPathNavigator selectedPath={selectedPath} onSelect={onSelectPath} />
+        </div>
+
+        {/* Skill gap — only if path selected */}
+        {selectedPath && (
+          <div style={{ marginBottom: "28px" }}>
+            <SkillGapAnalysis path={selectedPath} />
+          </div>
+        )}
+
+        {/* Job matching */}
+        <div style={{ marginBottom: "28px" }}>
+          <JobMatching selectedPath={selectedPath} limit={3} />
+          {selectedPath && (
+            <button
+              onClick={() => onNavigate("jobs")}
+              style={{
+                marginTop: "12px", width: "100%", padding: "12px",
+                borderRadius: "12px", border: "1px dashed rgba(59,130,246,0.3)",
+                background: "rgba(59,130,246,0.05)", cursor: "pointer",
+                fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 600,
+                color: "#3b82f6", transition: "all 0.15s",
+              }}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = "rgba(59,130,246,0.09)"}
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "rgba(59,130,246,0.05)"}
+            >
+              View all {selectedPath.to} jobs →
+            </button>
+          )}
+        </div>
+
+        {/* Map CTA */}
+        <div
+          onClick={() => onNavigate("map")}
+          style={{
+            padding: "20px 24px", borderRadius: "16px", cursor: "pointer",
+            background: "linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(99,102,241,0.08) 100%)",
+            border: "1px solid rgba(59,130,246,0.18)", transition: "all 0.15s",
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+          }}
+          onMouseEnter={e => (e.currentTarget as HTMLElement).style.border = "1px solid rgba(59,130,246,0.35)"}
+          onMouseLeave={e => (e.currentTarget as HTMLElement).style.border = "1px solid rgba(59,130,246,0.18)"}
+        >
+          <div>
+            <div style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: "15px", color: "#e2e8f0", marginBottom: "3px" }}>
+              🗺️ Explore Jobs Near You
+            </div>
+            <div style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", color: "#64748b" }}>
+              Open the map to see job locations in Kuala Lumpur · 7 opportunities found
+            </div>
+          </div>
+          <div style={{
+            padding: "10px 18px", borderRadius: "12px",
+            background: "linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)",
+            fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 600, color: "#fff",
+            boxShadow: "0 4px 16px rgba(59,130,246,0.35)",
+          }}>
+            Open Map →
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

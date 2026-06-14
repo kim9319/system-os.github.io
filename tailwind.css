@@ -1,0 +1,87 @@
+import React from "react";
+
+interface GlassCardProps {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  onClick?: () => void;
+  hover?: boolean;
+  glow?: string;
+  padding?: string;
+}
+
+export function GlassCard({
+  children,
+  className = "",
+  style = {},
+  onClick,
+  hover = false,
+  glow,
+  padding = "p-5",
+}: GlassCardProps) {
+  const [hovered, setHovered] = React.useState(false);
+
+  return (
+    <div
+      className={`rounded-2xl ${padding} transition-all duration-200 ${className}`}
+      onClick={onClick}
+      onMouseEnter={() => hover && setHovered(true)}
+      onMouseLeave={() => hover && setHovered(false)}
+      style={{
+        background: "rgba(255,255,255,0.05)",
+        border: hovered && glow
+          ? `1px solid ${glow}50`
+          : "1px solid rgba(255,255,255,0.09)",
+        backdropFilter: "blur(20px)",
+        boxShadow: hovered && glow
+          ? `0 0 30px ${glow}20, 0 8px 32px rgba(0,0,0,0.3)`
+          : "0 4px 24px rgba(0,0,0,0.25)",
+        cursor: onClick ? "pointer" : "default",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{
+      fontFamily: "Inter, sans-serif",
+      fontSize: "11px",
+      fontWeight: 600,
+      letterSpacing: "0.08em",
+      textTransform: "uppercase",
+      color: "#64748b",
+      marginBottom: "12px",
+    }}>
+      {children}
+    </div>
+  );
+}
+
+export function Badge({
+  children,
+  color = "#3b82f6",
+}: {
+  children: React.ReactNode;
+  color?: string;
+}) {
+  return (
+    <span style={{
+      display: "inline-flex",
+      alignItems: "center",
+      padding: "2px 10px",
+      borderRadius: "999px",
+      background: `${color}18`,
+      border: `1px solid ${color}35`,
+      fontFamily: "Inter, sans-serif",
+      fontSize: "11.5px",
+      fontWeight: 500,
+      color,
+    }}>
+      {children}
+    </span>
+  );
+}

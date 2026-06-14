@@ -1,0 +1,88 @@
+import { MapPin, TrendingUp, Award } from "lucide-react";
+import { GlassCard, Badge } from "./GlassCard";
+
+const SKILLS = ["JavaScript", "React", "Node.js", "UI Design", "REST APIs", "Git"];
+
+export function ProfileCard() {
+  const progress = 40;
+
+  return (
+    <GlassCard style={{ background: "linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(99,102,241,0.06) 100%)", border: "1px solid rgba(59,130,246,0.15)" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "16px" }}>
+        {/* Avatar */}
+        <div style={{ position: "relative", flexShrink: 0 }}>
+          <div style={{
+            width: "56px", height: "56px", borderRadius: "16px",
+            background: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "18px", color: "#fff",
+            boxShadow: "0 4px 20px rgba(59,130,246,0.35)",
+          }}>
+            AK
+          </div>
+          <div style={{
+            position: "absolute", bottom: "-2px", right: "-2px",
+            width: "14px", height: "14px", borderRadius: "50%",
+            background: "#10b981", border: "2px solid #060d1f",
+          }} />
+        </div>
+
+        {/* Info */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "2px" }}>
+            <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: "16px", color: "#e2e8f0" }}>Alex Kim</span>
+            <Badge color="#10b981">Active</Badge>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "12px" }}>
+            <MapPin size={12} color="#64748b" />
+            <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12.5px", color: "#64748b" }}>Kuala Lumpur, Malaysia</span>
+          </div>
+
+          {/* Progress */}
+          <div style={{ marginBottom: "12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
+              <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 500, color: "#94a3b8", display: "flex", alignItems: "center", gap: "5px" }}>
+                <TrendingUp size={11} color="#3b82f6" /> Progress to next role
+              </span>
+              <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 700, color: "#3b82f6" }}>{progress}%</span>
+            </div>
+            <div style={{ height: "6px", borderRadius: "999px", background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+              <div style={{
+                height: "100%", width: `${progress}%`, borderRadius: "999px",
+                background: "linear-gradient(90deg, #3b82f6 0%, #6366f1 100%)",
+                boxShadow: "0 0 12px rgba(59,130,246,0.5)",
+                transition: "width 0.6s ease",
+              }} />
+            </div>
+          </div>
+
+          {/* Skills */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            {SKILLS.map(skill => (
+              <span key={skill} style={{
+                fontFamily: "Inter, sans-serif", fontSize: "11.5px", fontWeight: 500,
+                padding: "3px 10px", borderRadius: "999px",
+                background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                color: "#94a3b8",
+              }}>
+                {skill}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* XP badge */}
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center", gap: "2px",
+          padding: "10px 14px", borderRadius: "12px",
+          background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.18)",
+          flexShrink: 0,
+        }}>
+          <Award size={18} color="#f59e0b" />
+          <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: "18px", color: "#f59e0b", lineHeight: 1 }}>4.2</span>
+          <span style={{ fontFamily: "Inter, sans-serif", fontSize: "10px", color: "#92400e", fontWeight: 600, letterSpacing: "0.04em" }}>SCORE</span>
+        </div>
+      </div>
+    </GlassCard>
+  );
+}

@@ -1,0 +1,424 @@
+import { useState } from "react";
+import { Search, Navigation, Zap, Building2, MapPin, SlidersHorizontal } from "lucide-react";
+import { ALL_JOBS, type Job } from "./JobMatching";
+import type { CareerPath } from "./CareerPathNavigator";
+import { Badge } from "./GlassCard";
+
+// Simulated KL map positions (percentage coordinates on the map canvas)
+const JOB_MAP_POSITIONS: Record<string, { x: number; y: number }> = {
+  j1: { x: 52, y: 40 },  // KLCC
+  j2: { x: 38, y: 62 },  // Bangsar South
+  j3: { x: 78, y: 80 },  // Cyberjaya
+  j4: { x: 30, y: 48 },  // Petaling Jaya
+  j5: { x: 35, y: 35 },  // Damansara
+  j6: { x: 42, y: 55 },  // Bangsar
+  j7: { x: 40, y: 28 },  // Mont Kiara
+};
+
+const DISTANCES = ["5km", "10km", "20km", "50km"];
+const JOB_TYPES = ["All Types", "Full-time", "Remote", "Hybrid"];
+
+function matchColor(score: number) {
+  if (score >= 90) return "#10b981";
+  if (score >= 80) return "#3b82f6";
+  return "#f59e0b";
+}
+
+interface Props {
+  selectedPath: CareerPath | null;
+}
+
+export function MapSearch({ selectedPath }: Props) {
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [distanceFilter, setDistanceFilter] = useState("20km");
+  const [typeFilter, setTypeFilter] = useState("All Types");
+  const [searchText, setSearchText] = useState("");
+  const [hoveredPin, setHoveredPin] = useState<string | null>(null);
+
+  const maxKm = parseInt(distanceFilter);
+
+  const filteredJobs = ALL_JOBS.filter(j => {
+    const pathMatch = !selectedPath || j.paths.includes(selectedPath.id);
+    const distMatch = j.distanceKm <= maxKm;
+    const typeMatch = typeFilter === "All Types" || j.type === typeFilter;
+    const searchMatch = !searchText || j.title.toLowerCase().includes(searchText.toLowerCase()) || j.company.toLowerCase().includes(searchText.toLowerCase());
+    return pathMatch && distMatch && typeMatch && searchMatch;
+  });
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      {/* Toolbar */}
+      <div style={{ padding: "20px 24px 0", display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+        {/* Search */}
+        <div style={{
+          flex: 1, minWidth: "200px",
+          display: "flex", alignItems: "center", gap: "8px",
+          background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: "12px", padding: "0 14px", height: "40px",
+          backdropFilter: "blur(20px)",
+        }}>
+          <Search size={14} color="#64748b" />
+          <input
+            value={searchText}
+            onChange={e => setSearchText(e.target.value)}
+            placeholder="Search jobs near me..."
+            style={{
+              background: "none", border: "none", outline: "none",
+              fontFamily: "Inter, sans-serif", fontSize: "13.5px", color: "#e2e8f0",
+              flex: 1, minWidth: 0,
+            }}
+          />
+          <Navigation size={14} color="#3b82f6" />
+        </div>
+
+        {/* Distance filter */}
+        <div style={{ display: "flex", gap: "6px" }}>
+          {DISTANCES.map(d => (
+            <button key={d} onClick={() => setDistanceFilter(d)} style={{
+              padding: "8px 12px", borderRadius: "10px", border: "none", cursor: "pointer",
+              fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 500,
+              background: distanceFilter === d ? "rgba(59,130,246,0.15)" : "rgba(255,255,255,0.05)",
+              color: distanceFilter === d ? "#3b82f6" : "#64748b",
+              border: distanceFilter === d ? "1px solid rgba(59,130,246,0.3)" : "1px solid rgba(255,255,255,0.07)",
+              transition: "all 0.15s",
+            }}>{d}</button>
+          ))}
+        </div>
+
+        {/* Type filter */}
+        <div style={{ display: "flex", gap: "6px" }}>
+          <SlidersHorizontal size={14} color="#64748b" style={{ alignSelf: "center" }} />
+          {JOB_TYPES.map(t => (
+            <button key={t} onClick={() => setTypeFilter(t)} style={{
+              padding: "8px 12px", borderRadius: "10px", border: "none", cursor: "pointer",
+              fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 500,
+              background: typeFilter === t ? "rgba(99,102,241,0.15)" : "rgba(255,255,255,0.05)",
+              color: typeFilter === t ? "#6366f1" : "#64748b",
+              border: typeFilter === t ? "1px solid rgba(99,102,241,0.3)" : "1px solid rgba(255,255,255,0.07)",
+              transition: "all 0.15s",
+            }}>{t}</button>
+          ))}
+        </div>
+      </div>
+
+      {selectedPath && (
+        <div style={{ padding: "10px 24px 0", display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#3b82f6" }} />
+          <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12.5px", color: "#64748b" }}>
+            Showing jobs aligned with <strong style={{ color: "#3b82f6" }}>{selectedPath.to}</strong> path · {filteredJobs.length} found within {distanceFilter}
+          </span>
+        </div>
+      )}
+
+      {/* Main split view */}
+      <div style={{ flex: 1, display: "flex", gap: "0", margin: "16px 24px 24px", minHeight: 0, borderRadius: "16px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.08)" }}>
+        {/* Left: Job list */}
+        <div style={{
+          width: "320px", flexShrink: 0, overflowY: "auto",
+          background: "rgba(255,255,255,0.03)", borderRight: "1px solid rgba(255,255,255,0.07)",
+          scrollbarWidth: "none",
+        }}>
+          {filteredJobs.length === 0 ? (
+            <div style={{ padding: "32px 20px", textAlign: "center" }}>
+              <div style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", color: "#475569" }}>
+                No jobs found. Try expanding your search radius.
+              </div>
+            </div>
+          ) : (
+            filteredJobs.map(job => {
+              const mc = matchColor(job.matchScore);
+              const isSelected = selectedJob?.id === job.id;
+              return (
+                <div
+                  key={job.id}
+                  onClick={() => setSelectedJob(isSelected ? null : job)}
+                  style={{
+                    padding: "14px 16px",
+                    borderBottom: "1px solid rgba(255,255,255,0.05)",
+                    background: isSelected ? `${mc}08` : "transparent",
+                    cursor: "pointer",
+                    transition: "background 0.15s",
+                    borderLeft: isSelected ? `3px solid ${mc}` : "3px solid transparent",
+                  }}
+                  onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.03)"; }}
+                  onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                >
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
+                    <div style={{
+                      width: "36px", height: "36px", borderRadius: "10px", flexShrink: 0,
+                      background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: "12px", color: "#94a3b8",
+                    }}>
+                      {job.company[0]}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "6px", alignItems: "flex-start" }}>
+                        <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: "13px", color: "#e2e8f0", lineHeight: "1.3" }}>
+                          {job.title}
+                        </span>
+                        <div style={{
+                          width: "32px", height: "32px", borderRadius: "50%", flexShrink: 0,
+                          background: `${mc}15`, border: `1.5px solid ${mc}40`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "11px", color: mc,
+                        }}>
+                          {job.matchScore}
+                        </div>
+                      </div>
+                      <div style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", color: "#64748b", marginTop: "2px" }}>{job.company}</div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "6px", flexWrap: "wrap" }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: "3px", fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#3b82f6" }}>
+                          <Navigation size={10} /> {job.distanceKm} km
+                        </span>
+                        <span style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#64748b" }}>{job.salary}</span>
+                        <Badge color="#475569">{job.type}</Badge>
+                      </div>
+                      {job.matchScore >= 90 && (
+                        <div style={{ display: "flex", alignItems: "center", gap: "4px", marginTop: "5px" }}>
+                          <Zap size={10} color="#10b981" />
+                          <span style={{ fontFamily: "Inter, sans-serif", fontSize: "10.5px", color: "#10b981", fontWeight: 600 }}>Best match for your path</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Right: Map */}
+        <div style={{ flex: 1, position: "relative", overflow: "hidden", background: "#0a1628" }}>
+          {/* Map base — KL street grid simulation */}
+          <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+            <defs>
+              <radialGradient id="mapGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#0d1f3c" />
+                <stop offset="100%" stopColor="#060d1f" />
+              </radialGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                <feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#mapGrad)" />
+
+            {/* Grid streets */}
+            {[15, 30, 45, 60, 75, 90].map(p => (
+              <g key={p}>
+                <line x1={`${p}%`} y1="0" x2={`${p}%`} y2="100%" stroke="rgba(59,130,246,0.06)" strokeWidth="1" />
+                <line x1="0" y1={`${p}%`} x2="100%" y2={`${p}%`} stroke="rgba(59,130,246,0.06)" strokeWidth="1" />
+              </g>
+            ))}
+
+            {/* Diagonal roads */}
+            <line x1="0" y1="0" x2="100%" y2="70%" stroke="rgba(59,130,246,0.05)" strokeWidth="2" />
+            <line x1="20%" y1="0" x2="80%" y2="100%" stroke="rgba(59,130,246,0.04)" strokeWidth="1.5" />
+
+            {/* Major highways */}
+            <line x1="0" y1="45%" x2="100%" y2="45%" stroke="rgba(99,102,241,0.12)" strokeWidth="3" />
+            <line x1="50%" y1="0" x2="50%" y2="100%" stroke="rgba(99,102,241,0.10)" strokeWidth="2" />
+            <line x1="25%" y1="0" x2="55%" y2="100%" stroke="rgba(59,130,246,0.08)" strokeWidth="2" />
+
+            {/* District zones */}
+            <ellipse cx="52%" cy="40%" rx="6%" ry="5%" fill="rgba(59,130,246,0.06)" />
+            <ellipse cx="50%" cy="40%" rx="2%" ry="2%" fill="rgba(59,130,246,0.12)" />
+
+            {/* Water body */}
+            <ellipse cx="65%" cy="55%" rx="8%" ry="5%" fill="rgba(6,182,212,0.06)" stroke="rgba(6,182,212,0.1)" strokeWidth="1" />
+
+            {/* District labels */}
+            {[
+              { x: "50%", y: "37%", label: "KLCC" },
+              { x: "33%", y: "48%", label: "Petaling Jaya" },
+              { x: "40%", y: "60%", label: "Bangsar" },
+              { x: "38%", y: "30%", label: "Mont Kiara" },
+              { x: "76%", y: "78%", label: "Cyberjaya" },
+            ].map(({ x, y, label }) => (
+              <text key={label} x={x} y={y} textAnchor="middle"
+                style={{ fontFamily: "Inter, sans-serif", fontSize: "10px", fill: "rgba(100,116,139,0.7)", letterSpacing: "0.05em" }}>
+                {label}
+              </text>
+            ))}
+          </svg>
+
+          {/* User location (center pulse) */}
+          <div style={{
+            position: "absolute", left: "50%", top: "50%",
+            transform: "translate(-50%, -50%)",
+          }}>
+            <div style={{
+              position: "absolute", width: "60px", height: "60px",
+              borderRadius: "50%", border: "2px solid rgba(59,130,246,0.3)",
+              top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+              animation: "ripple 2s ease-out infinite",
+            }} />
+            <div style={{
+              position: "absolute", width: "100px", height: "100px",
+              borderRadius: "50%", border: "1px solid rgba(59,130,246,0.15)",
+              top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+              animation: "ripple 2s ease-out 0.5s infinite",
+            }} />
+            <div style={{
+              width: "14px", height: "14px", borderRadius: "50%",
+              background: "#3b82f6", border: "3px solid #e2e8f0",
+              boxShadow: "0 0 20px rgba(59,130,246,0.7)",
+            }} />
+          </div>
+
+          {/* Job pins */}
+          {ALL_JOBS.map(job => {
+            const pos = JOB_MAP_POSITIONS[job.id];
+            if (!pos) return null;
+            const isFiltered = filteredJobs.find(j => j.id === job.id);
+            const isSelected = selectedJob?.id === job.id;
+            const isHovered = hoveredPin === job.id;
+            const mc = matchColor(job.matchScore);
+            const isBest = job.matchScore >= 90;
+
+            if (!isFiltered) {
+              return (
+                <div key={job.id} style={{
+                  position: "absolute",
+                  left: `${pos.x}%`, top: `${pos.y}%`,
+                  transform: "translate(-50%, -50%)",
+                  width: "8px", height: "8px", borderRadius: "50%",
+                  background: "rgba(255,255,255,0.1)",
+                  opacity: 0.3,
+                }} />
+              );
+            }
+
+            return (
+              <div
+                key={job.id}
+                style={{
+                  position: "absolute",
+                  left: `${pos.x}%`, top: `${pos.y}%`,
+                  transform: "translate(-50%, -100%)",
+                  cursor: "pointer",
+                  zIndex: isSelected || isHovered ? 20 : 10,
+                  transition: "transform 0.15s",
+                }}
+                onMouseEnter={() => setHoveredPin(job.id)}
+                onMouseLeave={() => setHoveredPin(null)}
+                onClick={() => setSelectedJob(isSelected ? null : job)}
+              >
+                {/* Glow for best match */}
+                {isBest && (
+                  <div style={{
+                    position: "absolute", width: "40px", height: "40px",
+                    borderRadius: "50%", background: `${mc}20`,
+                    top: "50%", left: "50%", transform: "translate(-50%, -30%)",
+                    animation: "pulse-glow 2s ease-in-out infinite",
+                  }} />
+                )}
+
+                {/* Pin body */}
+                <div style={{
+                  display: "flex", flexDirection: "column", alignItems: "center",
+                  transform: isSelected || isHovered ? "scale(1.15)" : "scale(1)",
+                  transition: "transform 0.15s",
+                }}>
+                  <div style={{
+                    padding: "4px 10px", borderRadius: "999px",
+                    background: isSelected ? mc : `${mc}25`,
+                    border: `1.5px solid ${mc}`,
+                    fontFamily: "Inter, sans-serif", fontSize: "11px", fontWeight: 700,
+                    color: isSelected ? "#fff" : mc,
+                    boxShadow: `0 4px 16px ${mc}40`,
+                    whiteSpace: "nowrap",
+                  }}>
+                    {isBest && !isSelected && <Zap size={9} style={{ display: "inline", marginRight: "3px", verticalAlign: "middle" }} />}
+                    {job.matchScore}%
+                  </div>
+                  <div style={{ width: "2px", height: "8px", background: mc, opacity: 0.7 }} />
+                  <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: mc }} />
+                </div>
+
+                {/* Tooltip on hover */}
+                {(isHovered || isSelected) && (
+                  <div style={{
+                    position: "absolute", bottom: "calc(100% + 4px)", left: "50%",
+                    transform: "translateX(-50%)",
+                    background: "rgba(10,22,40,0.95)", backdropFilter: "blur(20px)",
+                    border: `1px solid ${mc}30`, borderRadius: "12px",
+                    padding: "10px 14px", whiteSpace: "nowrap",
+                    boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 20px ${mc}15`,
+                    zIndex: 30,
+                  }}>
+                    <div style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: "12.5px", color: "#e2e8f0", marginBottom: "2px" }}>
+                      {job.title}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                      <Building2 size={10} color="#64748b" />
+                      <span style={{ fontFamily: "Inter, sans-serif", fontSize: "11.5px", color: "#64748b" }}>{job.company}</span>
+                      <span style={{ color: "#334155" }}>·</span>
+                      <Navigation size={10} color="#3b82f6" />
+                      <span style={{ fontFamily: "Inter, sans-serif", fontSize: "11.5px", color: "#3b82f6" }}>{job.distanceKm} km</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Map overlay info */}
+          <div style={{
+            position: "absolute", top: "16px", right: "16px",
+            background: "rgba(6,13,31,0.85)", backdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px",
+            padding: "12px 14px",
+          }}>
+            <div style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", fontWeight: 600, color: "#64748b", marginBottom: "8px", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+              Legend
+            </div>
+            {[
+              { color: "#10b981", label: "Best match (90%+)" },
+              { color: "#3b82f6", label: "Good match (80%+)" },
+              { color: "#f59e0b", label: "Decent match" },
+              { color: "#3b82f6", label: "You are here", dot: true },
+            ].map(({ color, label, dot }) => (
+              <div key={label} style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "5px" }}>
+                {dot ? (
+                  <div style={{ width: "10px", height: "10px", borderRadius: "50%", background: color, border: "2px solid white", flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: "10px", height: "10px", borderRadius: "999px", background: `${color}30`, border: `2px solid ${color}`, flexShrink: 0 }} />
+                )}
+                <span style={{ fontFamily: "Inter, sans-serif", fontSize: "11px", color: "#94a3b8" }}>{label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Distance circle indicator */}
+          <div style={{
+            position: "absolute", bottom: "16px", left: "16px",
+            background: "rgba(6,13,31,0.85)", backdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px",
+            padding: "8px 12px", display: "flex", alignItems: "center", gap: "8px",
+          }}>
+            <MapPin size={13} color="#3b82f6" />
+            <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", color: "#94a3b8" }}>
+              Kuala Lumpur, Malaysia
+            </span>
+            <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 600, color: "#3b82f6" }}>
+              · {filteredJobs.length} jobs within {distanceFilter}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes ripple {
+          0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.8; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        @keyframes pulse-glow {
+          0%, 100% { opacity: 0.6; transform: translate(-50%, -30%) scale(1); }
+          50% { opacity: 1; transform: translate(-50%, -30%) scale(1.3); }
+        }
+      `}</style>
+    </div>
+  );
+}

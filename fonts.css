@@ -1,0 +1,151 @@
+import { MapPin, Building2, Navigation, ExternalLink, Zap } from "lucide-react";
+import { GlassCard, SectionLabel, Badge } from "./GlassCard";
+import type { CareerPath } from "./CareerPathNavigator";
+
+interface Job {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  distanceKm: number;
+  matchScore: number;
+  salary: string;
+  type: string;
+  paths: string[];
+}
+
+const ALL_JOBS: Job[] = [
+  { id: "j1", title: "Associate Product Manager", company: "Grab", location: "KLCC, KL", distanceKm: 3.2, matchScore: 92, salary: "RM 7,500–9,000", type: "Full-time", paths: ["pm"] },
+  { id: "j2", title: "Product Manager – Growth", company: "Shopee", location: "Bangsar South, KL", distanceKm: 5.8, matchScore: 87, salary: "RM 9,000–13,000", type: "Full-time", paths: ["pm"] },
+  { id: "j3", title: "Technical Lead (Frontend)", company: "AirAsia Digital", location: "Cyberjaya", distanceKm: 28.4, matchScore: 90, salary: "RM 12,000–16,000", type: "Hybrid", paths: ["techlead"] },
+  { id: "j4", title: "Staff Software Engineer", company: "GoTo Group", location: "Petaling Jaya", distanceKm: 12.1, matchScore: 84, salary: "RM 11,000–15,000", type: "Remote", paths: ["techlead"] },
+  { id: "j5", title: "Software Engineer – Startup", company: "Carro", location: "Damansara, KL", distanceKm: 8.3, matchScore: 78, salary: "RM 6,000 + equity", type: "Full-time", paths: ["founder"] },
+  { id: "j6", title: "Senior Engineer → CTO Track", company: "StoreHub", location: "Bangsar, KL", distanceKm: 6.5, matchScore: 82, salary: "RM 9,000 + equity", type: "Hybrid", paths: ["founder", "techlead"] },
+  { id: "j7", title: "Product Lead (B2B)", company: "Revenue Monster", location: "Mont Kiara, KL", distanceKm: 4.1, matchScore: 76, salary: "RM 8,000–11,000", type: "Full-time", paths: ["pm"] },
+];
+
+function matchColor(score: number) {
+  if (score >= 90) return "#10b981";
+  if (score >= 80) return "#3b82f6";
+  return "#f59e0b";
+}
+
+interface Props {
+  selectedPath: CareerPath | null;
+  onSelectJob?: (job: Job) => void;
+  selectedJobId?: string | null;
+  limit?: number;
+}
+
+export function JobMatching({ selectedPath, onSelectJob, selectedJobId, limit }: Props) {
+  const jobs = ALL_JOBS
+    .filter(j => !selectedPath || j.paths.includes(selectedPath.id))
+    .slice(0, limit);
+
+  return (
+    <div>
+      <SectionLabel>
+        {selectedPath ? `Jobs aligned with → ${selectedPath.to}` : "All Job Matches"}
+      </SectionLabel>
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        {jobs.map(job => {
+          const mc = matchColor(job.matchScore);
+          const isSelected = selectedJobId === job.id;
+          return (
+            <GlassCard
+              key={job.id}
+              hover
+              glow={mc}
+              onClick={() => onSelectJob?.(job)}
+              padding="p-4"
+              style={{
+                border: isSelected ? `1px solid ${mc}50` : "1px solid rgba(255,255,255,0.09)",
+                background: isSelected ? `${mc}08` : "rgba(255,255,255,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+                {/* Company initial */}
+                <div style={{
+                  width: "40px", height: "40px", borderRadius: "12px", flexShrink: 0,
+                  background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "13px", color: "#94a3b8",
+                }}>
+                  {job.company[0]}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "3px" }}>
+                    <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: "13.5px", color: "#e2e8f0" }}>{job.title}</span>
+                    {job.matchScore >= 90 && (
+                      <span style={{
+                        display: "flex", alignItems: "center", gap: "3px",
+                        fontFamily: "Inter, sans-serif", fontSize: "9.5px", fontWeight: 700,
+                        padding: "2px 7px", borderRadius: "999px",
+                        background: "rgba(16,185,129,0.15)", color: "#10b981",
+                        border: "1px solid rgba(16,185,129,0.25)", letterSpacing: "0.04em",
+                      }}>
+                        <Zap size={8} /> BEST MATCH
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "4px", fontFamily: "Inter, sans-serif", fontSize: "12px", color: "#64748b" }}>
+                      <Building2 size={11} /> {job.company}
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: "4px", fontFamily: "Inter, sans-serif", fontSize: "12px", color: "#64748b" }}>
+                      <MapPin size={11} /> {job.location}
+                    </span>
+                    <span style={{ display: "flex", alignItems: "center", gap: "4px", fontFamily: "Inter, sans-serif", fontSize: "12px", color: "#3b82f6" }}>
+                      <Navigation size={11} /> {job.distanceKm} km away
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
+                    <Badge color="#475569">{job.type}</Badge>
+                    <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12.5px", color: "#94a3b8", fontWeight: 500 }}>{job.salary}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px", flexShrink: 0 }}>
+                  {/* Match score */}
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{
+                      width: "40px", height: "40px", borderRadius: "50%",
+                      background: `${mc}15`, border: `2px solid ${mc}40`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontFamily: "Inter, sans-serif", fontWeight: 800, fontSize: "13px", color: mc,
+                    }}>
+                      {job.matchScore}
+                    </div>
+                    <div style={{ fontFamily: "Inter, sans-serif", fontSize: "9.5px", color: "#475569", marginTop: "2px" }}>match</div>
+                  </div>
+                  <button
+                    style={{
+                      display: "flex", alignItems: "center", gap: "4px",
+                      padding: "6px 12px", borderRadius: "8px", border: "none", cursor: "pointer",
+                      background: "rgba(59,130,246,0.12)", color: "#3b82f6",
+                      fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 600,
+                      transition: "all 0.15s",
+                    }}
+                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = "rgba(59,130,246,0.22)"}
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = "rgba(59,130,246,0.12)"}
+                  >
+                    Apply <ExternalLink size={10} />
+                  </button>
+                </div>
+              </div>
+            </GlassCard>
+          );
+        })}
+        {jobs.length === 0 && (
+          <div style={{ textAlign: "center", padding: "40px 20px", color: "#475569", fontFamily: "Inter, sans-serif", fontSize: "13.5px" }}>
+            Select a career path to see matched jobs
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export { ALL_JOBS };
+export type { Job };
